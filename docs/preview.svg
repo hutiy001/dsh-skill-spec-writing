@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300" role="img" aria-label="权利要求书和背景技术输入，经唯一融合实施例组织法写成说明书，再由三个脚本做插入、审计与渲染复核">
+  <rect x="0" y="0" width="640" height="300" fill="#f7f9fb"/>
+  <rect x="20" y="18" width="600" height="264" rx="12" fill="none" stroke="#d7e1e8" stroke-width="1.5"/>
+
+  <text x="40" y="46" font-family="sans-serif" font-size="15" fill="#334" font-weight="bold">专利说明书撰写技能</text>
+
+  <!-- 输入 -->
+  <rect x="40" y="70" width="130" height="46" rx="6" fill="#eaf3f8" stroke="#9dc4d8"/>
+  <text x="105" y="89" font-family="sans-serif" font-size="12" fill="#245" text-anchor="middle">权利要求书</text>
+  <text x="105" y="105" font-family="sans-serif" font-size="11" fill="#567" text-anchor="middle">背景技术 / 交底书 / 附图</text>
+
+  <!-- 方法 -->
+  <rect x="205" y="70" width="200" height="46" rx="6" fill="#f0f6e8" stroke="#a9c98a"/>
+  <text x="305" y="88" font-family="sans-serif" font-size="12" fill="#253" text-anchor="middle">唯一融合实施例 · 六层组织法</text>
+  <text x="305" y="105" font-family="sans-serif" font-size="11" fill="#567" text-anchor="middle">总体→核心件→间接件→控制→过程→效果</text>
+
+  <!-- 输出 -->
+  <rect x="440" y="70" width="160" height="46" rx="6" fill="#fdf3e2" stroke="#e0bd85"/>
+  <text x="520" y="89" font-family="sans-serif" font-size="12" fill="#543" text-anchor="middle">发明内容 / 具体实施方式</text>
+  <text x="520" y="105" font-family="sans-serif" font-size="11" fill="#765" text-anchor="middle">有益效果 / 说明书摘要</text>
+
+  <!-- 箭头 -->
+  <path d="M170 93 L200 93" fill="none" stroke="#789" stroke-width="1.6"/>
+  <path d="M197 89 L202 93 L197 97" fill="none" stroke="#789" stroke-width="1.6"/>
+  <path d="M405 93 L435 93" fill="none" stroke="#789" stroke-width="1.6"/>
+  <path d="M432 89 L437 93 L432 97" fill="none" stroke="#789" stroke-width="1.6"/>
+
+  <!-- 三区段标号规则 -->
+  <rect x="40" y="140" width="560" height="52" rx="6" fill="#fff" stroke="#d7e1e8"/>
+  <text x="56" y="160" font-family="sans-serif" font-size="12" fill="#334" font-weight="bold">三区段标号规则</text>
+  <text x="56" y="180" font-family="sans-serif" font-size="11" fill="#456">权利要求「双锥罐（1）」　实施例「双锥罐1」　发明内容「双锥罐」</text>
+
+  <!-- 三个脚本 -->
+  <text x="40" y="218" font-family="sans-serif" font-size="12" fill="#334" font-weight="bold">三个脚本</text>
+  <rect x="40" y="230" width="170" height="34" rx="5" fill="#eaf3f8" stroke="#9dc4d8"/>
+  <text x="125" y="251" font-family="sans-serif" font-size="11" fill="#245" text-anchor="middle">spec_insert　原位插入保图</text>
+  <rect x="235" y="230" width="170" height="34" rx="5" fill="#f0f6e8" stroke="#a9c98a"/>
+  <text x="320" y="251" font-family="sans-serif" font-size="11" fill="#253" text-anchor="middle">spec_audit　标号形式审计</text>
+  <rect x="430" y="230" width="170" height="34" rx="5" fill="#fdf3e2" stroke="#e0bd85"/>
+  <text x="515" y="251" font-family="sans-serif" font-size="11" fill="#543" text-anchor="middle">spec_render　WPS 渲染复核</text>
+
+  <text x="320" y="277" font-family="sans-serif" font-size="11" fill="#678" text-anchor="middle">不编造参数 · 不擅自改权利要求 · 没跑脚本不说已核验</text>
+</svg>

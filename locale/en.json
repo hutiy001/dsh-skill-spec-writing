@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Patent Specification Writing Skill",
+    "description": "Turns patent specification drafting and finalization into a global skill any agent can load in any session. Triggers: draft a specification, write the detailed embodiment, add the summary of the invention, write advantageous effects, insert the embodiment into an existing docx, review a patent first draft, check formal errors, verify reference numerals. Includes a six-layer method for a single merged embodiment, the three-zone numeral rule (claims with parentheses / embodiment without / summary without any numeral), and three runnable scripts: in-place docx insertion that preserves images and sections, numeral and formal-consistency audit, and WPS render verification. Never fabricates parameters; never alters claim substance without approval. SKILL.md is re-read on every load, so edits take effect immediately without reinstalling.",
+    "detail": "docs/DETAIL.md"
+  }
+}
