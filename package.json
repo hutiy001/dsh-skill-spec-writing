@@ -1,6 +1,6 @@
 {
   "name": "dsh-skill-spec-writing",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "description": "专利说明书撰写技能：把说明书撰写与定稿做成全局技能，含融合实施例组织法、三区段标号规则、docx 原位插入、标号审计与渲染复核。",
   "keywords": [
