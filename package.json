@@ -1,14 +1,16 @@
 {
   "name": "dsh-skill-spec-writing",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "type": "module",
-  "description": "专利说明书撰写技能：把说明书撰写与定稿做成全局技能，含融合实施例组织法、三区段标号规则、docx 原位插入、标号审计与渲染复核。",
+  "description": "专利说明书撰写技能：把说明书撰写与定稿做成全局技能，含融合实施例组织法、三区段标号规则、docx 原位插入、标号审计、WPS 原生 OMML 公式与符号重建及渲染复核。",
   "keywords": [
     "dsh",
     "dsh-plugin",
     "dsh-skill",
     "patent",
     "specification-drafting",
+    "wps-formula",
+    "omml",
     "agent-skill"
   ],
   "license": "MIT",
