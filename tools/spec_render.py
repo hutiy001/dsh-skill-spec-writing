@@ -5,7 +5,7 @@ spec_render.py —— 用本机 WPS 渲染 docx 并做交付前复核
 
 做三件事：
   1. 调 KWPS COM 打开并 Save，再导出 PDF（这一步同时验证文档在 WPS 里能正常打开，不会弹修复框）；
-  2. 用 pymupdf 逐页检查有无乱码方框（U+FFFD / □）与页数；
+  2. 用 pymupdf（不可用时回退 pypdf）逐页检查有无乱码方框（U+FFFD / □）与页数；
   3. 打印每页首行，便于核对分节与页码域（说明书摘要/摘要附图/权利要求书/说明书/说明书附图）。
 
 用法：
@@ -13,7 +13,8 @@ spec_render.py —— 用本机 WPS 渲染 docx 并做交付前复核
 
   --keep  保留 PDF（默认渲染完即删，只在复核需要时保留）
 
-依赖：Windows + 本机已装 WPS（ProgID: KWPS.Application）、pymupdf。
+依赖：Windows + 本机已装 WPS（ProgID: KWPS.Application），以及 pymupdf 或 pypdf
+至少一个。两个 PDF 解析后端都没有时退出码为 2，不能把“跳过复核”当作通过。
 """
 import os
 import subprocess
@@ -49,32 +50,46 @@ def render(src, pdf):
         print("WPS 渲染失败：")
         print((r.stdout or "") + (r.stderr or ""))
         return False
+    if not os.path.isfile(pdf) or os.path.getsize(pdf) == 0:
+        print(f"WPS 报告导出成功，但未生成非空 PDF：{pdf}")
+        return False
     return True
 
 
 def check_pdf(pdf, quiet=False):
+    """返回报告 dict；无可用解析后端返回 None。不要用成功退出码掩盖未复核。"""
+    backend = ""
     try:
         import pymupdf
+        with pymupdf.open(pdf) as doc:
+            pages = [page.get_text() for page in doc]
+        backend = "pymupdf"
     except ImportError:
-        print("（未安装 pymupdf，跳过 PDF 内容复核）")
-        return 0
-    doc = pymupdf.open(pdf)
+        try:
+            from pypdf import PdfReader
+        except ImportError:
+            print("PDF 内容复核未完成：pymupdf 与 pypdf 均不可用；这不代表文档通过。")
+            return None
+        pages = [page.extract_text() or "" for page in PdfReader(pdf).pages]
+        backend = "pypdf"
+    if not pages:
+        raise RuntimeError("PDF 没有可读页面，无法完成内容复核")
     bad = []
-    for i, page in enumerate(doc):
-        t = page.get_text()
+    for i, t in enumerate(pages):
         if "\ufffd" in t or "\u25a1" in t:
             bad.append(i + 1)
-    print(f"页数：{len(doc)}")
+    print(f"PDF 文本复核后端：{backend}")
+    print(f"页数：{len(pages)}")
     if bad:
         print(f"乱码/方框所在页：{bad}")
     else:
         print("乱码检查：通过（无 U+FFFD / □）")
     if not quiet:
-        for i, page in enumerate(doc):
-            head = page.get_text().strip().splitlines()
+        for i, text in enumerate(pages):
+            head = text.strip().splitlines()
             first = " / ".join(head[:2]) if head else ""
             print(f"  p{i+1}: {first[:60]}")
-    return len(bad)
+    return {"backend": backend, "pages": len(pages), "bad_pages": bad}
 
 
 def main(argv):
@@ -90,13 +105,19 @@ def main(argv):
 
     if not render(src, pdf):
         return 1
-    nbad = check_pdf(pdf, quiet="--quiet" in argv)
+    try:
+        report = check_pdf(pdf, quiet="--quiet" in argv)
+    except Exception as exc:
+        print(f"PDF 内容复核失败：{exc}")
+        report = None
     if not keep and out is None:
         try:
             os.remove(pdf)
         except OSError:
             pass
-    return 1 if nbad else 0
+    if report is None:
+        return 2
+    return 1 if report["bad_pages"] else 0
 
 
 if __name__ == "__main__":

@@ -8,6 +8,7 @@ spec_audit.py —— 专利说明书/权利要求书 标号规则与形式一致
   R2 附图标记一致性  名称+号码 与「图中，1、xx，2、yy……」清单逐项对撞，报同号异名/同名异号
   R3 遗漏与残留     清单里有而正文未用、正文用了而清单没有、形近错字（的的/在在/U形U型/第二支架）
   R4 名词统一       按标准名词表全文扫描异称，同一构件全文只准一种叫法
+  R5 权项形式       权利要求总数≤10、编号连续、所引权项存在且为在前项
 
 用法：
   python spec_audit.py <文件.docx|md> [--json] [--quiet] [--terms <对照表.json>]
@@ -325,6 +326,36 @@ def check_quote(paras):
     return errs
 
 
+def check_claims(claim_scope):
+    """R5：供交付前形式自检，不代替必要技术特征与保护范围的实质审阅。"""
+    errs = []
+    items = []
+    for idx, text in claim_scope:
+        m = re.match(r"^\s*(\d+)[.．]\s*(\S.*)$", text.strip())
+        if m:
+            items.append((int(m.group(1)), idx, m.group(2)))
+    if not items:
+        return [("W", "权项形式 R5: 未识别到「1. …」形式的编号权利要求，项数与引用未自动核对")]
+    nums = [num for num, _, _ in items]
+    if nums != list(range(1, len(nums) + 1)):
+        errs.append(("E", f"权项形式 R5: 权利要求编号应为1…{len(nums)}连续且不重复，实为{nums}"))
+    if len(nums) > 10:
+        errs.append(("E", f"权项形式 R5: 权利要求共{len(nums)}项，超过10项上限；合并同一改进链或删去非必要从权后重查"))
+    else:
+        errs.append(("I", f"权项形式 R5: 权利要求共{len(nums)}项（≤10）"))
+    for num, idx, text in items:
+        for m in re.finditer(r"(?:如|根据)权利要求([^。；]{0,80}?)所述", text):
+            refs = [int(x) for x in re.findall(r"\d+", m.group(1))]
+            if not refs:
+                errs.append(("E", f"权项形式 R5: 权利要求{num}引用表述无项号"))
+            for ref in refs:
+                if ref <= 0 or ref >= num:
+                    errs.append(("E", f"权项形式 R5: 权利要求{num}引用权利要求{ref}，所引项不存在或不是在前项"))
+                elif ref not in nums:
+                    errs.append(("E", f"权项形式 R5: 权利要求{num}引用的权利要求{ref}不存在"))
+    return errs
+
+
 # ---------------- 主流程 ----------------
 
 def run(path, as_json=False, quiet=False):
@@ -356,6 +387,7 @@ def run(path, as_json=False, quiet=False):
     results += check_absolute(all_scope)
     results += check_abstract(paras, heads)
     results += check_quote(paras)
+    results += check_claims(claim_scope)
 
     errs = [r for r in results if r[0] == "E"]
     warns = [r for r in results if r[0] == "W"]
