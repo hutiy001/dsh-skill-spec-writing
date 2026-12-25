@@ -24,6 +24,7 @@ spec_formula.py —— 把公式与符号重排成 WPS「插入→公式」可�
   }
   标记 «…» 内是受支持的 LaTeX 子集，生成原生 OMML；标记外必须是原段可直接保留的普通正文，
   且标记外正文按原顺序是原文的子序列（防误删）。工具不改写、不补写技术内容。
+  公式字号沿用该段正文主 run 的字号（w:sz，半磅）并写进每个公式 run，避免 WPS 回退到样式默认字号。
 
 支持子集：常用希腊字母与运算符、上下标、分式 \frac、根号 \sqrt、\left…\right 定界符、
 求和/求积/积分 \sum \prod \int，以及 \mathrm / \operatorname / \text 的直立体。
@@ -635,6 +636,46 @@ def add_text_run(p, text, base_rpr):
     t.set("{%s}space" % XML, "preserve")
 
 
+def math_size_from_rpr(rpr):
+    """取正文主字体的字号（半磅）；没有显式字号时返回 None，由段落样式决定。"""
+    if rpr is None:
+        return None
+    for tag in ("sz", "szCs"):
+        el = rpr.find(w(tag))
+        if el is not None:
+            val = el.get(w("val"))
+            if val and val.isdigit() and int(val) > 0:
+                return val
+    return None
+
+
+def math_size_for_paragraph(p, base_rpr):
+    """正文主字号：先看主正文 run 的 rPr，其次看段落标记 pPr/rPr 的字号，都没有则随样式。"""
+    size = math_size_from_rpr(base_rpr)
+    if size is not None:
+        return size
+    ppr = p.find(w("pPr"))
+    if ppr is not None:
+        return math_size_from_rpr(ppr.find(w("rPr")))
+    return None
+
+
+def apply_math_size(math_el, size_val):
+    """把正文主字号写进公式内每个 m:r 的 w:rPr，避免 WPS 退回样式默认字号。"""
+    if size_val is None:
+        return
+    for mr in math_el.iter(m("r")):
+        wrpr = mr.find(w("rPr"))
+        if wrpr is None:
+            wrpr = etree.SubElement(mr, w("rPr"))
+        for tag in ("sz", "szCs"):
+            for old in wrpr.findall(w(tag)):
+                wrpr.remove(old)
+        for tag in ("sz", "szCs"):
+            el = etree.SubElement(wrpr, w(tag))
+            el.set(w("val"), size_val)
+
+
 def parse_annotation(n, original, annotated):
     if "\r" in annotated or "\n" in annotated or "\t" in annotated:
         raise ValueError("P%d 标注含换行或制表符；每个条目只写一个整段" % n)
@@ -719,6 +760,7 @@ def build(source, annotations, dest):
     planned = []
     all_warnings = []
     inserted_total = 0
+    math_sizes = {}
     for n in sorted(annot):
         if n > len(paras):
             raise ValueError("标注 P%d 超出正文直接段落数 %d" % (n, len(paras)))
@@ -728,12 +770,14 @@ def build(source, annotations, dest):
             raise ValueError("P%d 不满足原位重建安全边界：%s" % (n, "；".join(issues)))
         original = plain_text(p)
         tokens, inserted, warnings = parse_annotation(n, original, annot[n])
-        planned.append((n, p, tokens))
+        base_rpr = dominant_prose_rpr(p)
+        math_size = math_size_for_paragraph(p, base_rpr)
+        math_sizes[str(n)] = math_size
+        planned.append((n, p, tokens, base_rpr, math_size))
         inserted_total += inserted
         all_warnings.extend(warnings)
 
-    for n, p, tokens in planned:
-        base_rpr = dominant_prose_rpr(p)
+    for n, p, tokens, base_rpr, math_size in planned:
         ppr_kept = False
         for child in list(p):
             if child.tag == w("pPr") and not ppr_kept:
@@ -744,6 +788,7 @@ def build(source, annotations, dest):
             if token[0] == "text":
                 add_text_run(p, token[1], base_rpr)
             else:
+                apply_math_size(token[1], math_size)
                 p.append(token[1])
         has_math = any(c.tag == m("oMath") for c in p)
         has_text = any((t.text or "").strip() for t in p.findall(".//" + w("t")))
@@ -792,6 +837,7 @@ def build(source, annotations, dest):
         "inserted_formulas": inserted_total,
         "omath_total_before": total_before,
         "omath_total_after": total_after,
+        "math_size_half_points": math_sizes,
         "all_other_parts_byte_identical": True,
         "warnings": all_warnings,
     }
