@@ -326,7 +326,7 @@ def check_quote(paras):
     return errs
 
 
-def check_claims(claim_scope):
+def check_claims(claim_scope, marks=None):
     """R5：供交付前形式自检，不代替必要技术特征与保护范围的实质审阅。"""
     errs = []
     items = []
@@ -334,6 +334,9 @@ def check_claims(claim_scope):
         m = re.match(r"^\s*(\d+)[.．]\s*(\S.*)$", text.strip())
         if m:
             items.append((int(m.group(1)), idx, m.group(2)))
+        elif items and text.strip() and not items[-1][2].rstrip().endswith("。"):
+            n, start, prev = items[-1]
+            items[-1] = (n, start, prev + text.strip())
     if not items:
         return [("W", "权项形式 R5: 未识别到「1. …」形式的编号权利要求，项数与引用未自动核对")]
     nums = [num for num, _, _ in items]
@@ -343,16 +346,49 @@ def check_claims(claim_scope):
         errs.append(("E", f"权项形式 R5: 权利要求共{len(nums)}项，超过10项上限；合并同一改进链或删去非必要从权后重查"))
     else:
         errs.append(("I", f"权项形式 R5: 权利要求共{len(nums)}项（≤10）"))
+    multi, available, first = set(), {}, {}
     for num, idx, text in items:
-        for m in re.finditer(r"(?:如|根据)权利要求([^。；]{0,80}?)所述", text):
-            refs = [int(x) for x in re.findall(r"\d+", m.group(1))]
+        refs = set()
+        m = re.match(r"(?:如|根据|依照|按照)?权利要求([^。；：，]{0,100}?)(?:所述|的|，|：|$)", text)
+        if m:
+            expr = m.group(1)
+            refs = {int(x) for x in re.findall(r"[0-9]+", expr)}
+            for lo, hi in re.findall(r"([0-9]+)\s*(?:至|到|[-—～~])\s*([0-9]+)", expr):
+                if int(lo) >= int(hi):
+                    errs.append(("E", f"权项形式 R6: 权利要求{num}引用范围倒置或重复"))
+                refs.update(range(int(lo), min(int(hi),len(items)+1)))
             if not refs:
                 errs.append(("E", f"权项形式 R5: 权利要求{num}引用表述无项号"))
-            for ref in refs:
+            for ref in sorted(refs):
                 if ref <= 0 or ref >= num:
                     errs.append(("E", f"权项形式 R5: 权利要求{num}引用权利要求{ref}，所引项不存在或不是在前项"))
                 elif ref not in nums:
                     errs.append(("E", f"权项形式 R5: 权利要求{num}引用的权利要求{ref}不存在"))
+            if len(refs)>1:
+                if refs & multi:
+                    errs.append(("E", f"权项形式 R6: 多项从属权利要求{num}引用多项从属权利要求{sorted(refs & multi)}"))
+                if not re.search(r"任[意何]?一|或|择一",expr):
+                    errs.append(("W", f"权项形式 R6: 权利要求{num}请核对是否择一引用"))
+                multi.add(num)
+        elif "权利要求" in text[:45]:
+            errs.append(("W", f"权项形式 R6: 权利要求{num}引用格式需人工解析"))
+        # 只有所有可选路径都提供的标号，才能直接继承。
+        seen = set.intersection(*(available.get(r,set()) for r in refs)) if refs else set()
+        for mark in re.finditer(r"[（(]([0-9]+)[）)]", text):
+            key = mark.group(1)
+            if key in seen:
+                continue
+            prefix = text[:mark.start()]
+            names = [name for name, val in (marks or {}).items() if str(val)==key]
+            definite = (any(prefix.endswith(det+name) for name in names for det in ("所述","上述","该"))
+                        if names else re.search(r"(?:所述|上述|该)(?![^，；。]*设有)[\u4e00-\u9fff]{1,14}$",prefix))
+            if definite:
+                errs.append(("W",f"引用基础 R6: 权利要求{num}首次指代标号{key}，请核查本项前文及每条祖先路径是否已有该对象"))
+            if key in first:
+                errs.append(("W",f"部件身份 R6: 权利要求{first[key]}和{num}分别引入标号{key}，请按安装位置和配合对象核实是否需分名分号"))
+            first.setdefault(key,num)
+            seen.add(key)
+        available[num] = seen
     return errs
 
 
@@ -387,7 +423,7 @@ def run(path, as_json=False, quiet=False):
     results += check_absolute(all_scope)
     results += check_abstract(paras, heads)
     results += check_quote(paras)
-    results += check_claims(claim_scope)
+    results += check_claims(claim_scope, items)
 
     errs = [r for r in results if r[0] == "E"]
     warns = [r for r in results if r[0] == "W"]

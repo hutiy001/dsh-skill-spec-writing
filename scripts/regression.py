@@ -72,6 +72,27 @@ def main():
     res = mod.check_claims(scope(["1. 一种测试装置。", "2. 根据权利要求2所述的测试装置。"]))
     expect("缺项号不掩盖自引错误", any("引用权利要求2" in m for m in errs(res)), errs(res))
 
+    def probe(*lines):
+        return [msg for level,msg in mod.check_claims(scope(lines)) if level in ("E","W")]
+    one = "1. 一种装置，包括外壳（1）；"
+    cont = "外壳（1）内装有安装芯（2）。"
+    two = "2. 根据权利要求1所述的装置，所述安装芯（2）上设有密封圈（3）。"
+    three = "3. 根据权利要求1所述的装置，杯口设有密封圈（3）。"
+    res = probe(one,cont,two)
+    expect("多段独权后段引入对象可继承", not res, res)
+    res = probe(one,cont,two,three)
+    expect("不同分支重复引入同号件提示", any("部件身份" in x for x in res),res)
+    res = probe(one,cont,two,three.replace("密封圈（3）","第二密封圈（4）"))
+    expect("分名分号通过",not res,res)
+    res = probe(one,cont,two,"3. 根据权利要求1所述的装置，所述密封圈（3）抵接杯口。")
+    expect("旁支不能提供引用基础",any("引用基础" in x for x in res),res)
+    alt = "3. 根据权利要求1或2所述的装置，所述密封圈（3）为环形。"
+    res = probe(one,cont,two,alt)
+    expect("择一分支分别核对",any("引用基础" in x for x in res),res)
+    res = probe(one,cont,two,alt,"4. 根据权利要求1至3任一项所述的装置，具有压板。")
+    expect("多项从属禁止直接引用多项从属",any("多项从属" in x for x in res),res)
+    res = probe(one,cont,"2. 根据权利要求3的装置，具有压板。")
+    expect("省略所述仍检查后引",any("不是在前项" in x for x in res),res)
     # CLI 冒烟：真实调用 spec_audit.py，确认 JSON 可读且十项稿无任何硬错。
     with tempfile.TemporaryDirectory() as td:
         sample = Path(td) / "r5-probe.txt"
