@@ -32,12 +32,12 @@ class CaseManagerTests(unittest.TestCase):
     def test_decision_register(self):
         self.run_cmd(["decision-add",str(self.root),"--decision-id","D1","--question","confirm material"])
         self.run_cmd(["decision-resolve",str(self.root),"--decision-id","D1","--status","approved","--decision-maker","inventor","--resolution","approved"])
-        row=json.loads((self.root/"04_review"/"decisions.json").read_text())[0]
+        row=json.loads((self.root/"04_review"/"decisions.json").read_text(encoding="utf-8"))[0]
         self.assertEqual(row["status"],"approved"); self.assertEqual(row["decision_maker"],"inventor")
     def test_evidence_hash_and_workspace_boundary(self):
         source=self.root/"00_input"/"source.txt"; source.write_text("evidence",encoding="utf-8")
         self.assertEqual(self.run_cmd(["evidence-add",str(self.root),"--evidence-id","E1","--evidence-type","source","--source-file",str(source),"--producer","user"]),0)
-        rows=json.loads((self.root/"03_evidence"/"evidence.json").read_text())
+        rows=json.loads((self.root/"03_evidence"/"evidence.json").read_text(encoding="utf-8"))
         self.assertEqual(len(rows[0]["sha256"]),64)
         outside=Path(self.tmp.name)/"outside.txt"; outside.write_text("x",encoding="utf-8")
         self.assertEqual(self.run_cmd(["evidence-add",str(self.root),"--evidence-id","E2","--evidence-type","source","--source-file",str(outside),"--producer","user"]),2)
@@ -46,7 +46,7 @@ class CaseManagerTests(unittest.TestCase):
         self.assertEqual(self.run_cmd(["snapshot",str(self.root)]),0)
         snaps=list((self.root/"06_history"/"snapshots").glob("*.json"))
         self.assertEqual(len(snaps),1)
-        data=json.loads(snaps[0].read_text())
+        data=json.loads(snaps[0].read_text(encoding="utf-8"))
         self.assertTrue(any(x["path"]=="00_input/source.txt" for x in data["files"]))
     def test_disclosure_trace_requires_sources_and_targets(self):
         args=cm.parser().parse_args(["trace-add",str(self.root),"--trace-id","T1","--feature-id","FTR1","--feature-text","止回结构","--source-ref","00_input/disclosure.docx#p2","--target-ref","claims:1","--support-assessment","direct"])
@@ -65,11 +65,11 @@ class CaseManagerTests(unittest.TestCase):
         args=cm.parser().parse_args(["trace-review",str(self.root),"--trace-id","T3","--review-status","accepted","--reviewer","reviewer"])
         self.assertEqual(args.fn(args),2)
     def test_invalid_application_type_is_rejected(self):
-        data=json.loads((self.root/"case.json").read_text()); data["application_type"]="software_patent"
+        data=json.loads((self.root/"case.json").read_text(encoding="utf-8")); data["application_type"]="software_patent"
         cm.write_json(self.root/"case.json",data)
         self.assertTrue(any("application_type" in x for x in cm.validate(self.root)))
     def test_missing_technical_domain_is_rejected(self):
-        data=json.loads((self.root/"case.json").read_text()); data["technical_domains"]=[]
+        data=json.loads((self.root/"case.json").read_text(encoding="utf-8")); data["technical_domains"]=[]
         cm.write_json(self.root/"case.json",data)
         self.assertTrue(any("technical_domains" in x for x in cm.validate(self.root)))
 
