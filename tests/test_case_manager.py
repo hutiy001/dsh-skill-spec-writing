@@ -14,6 +14,12 @@ class CaseManagerTests(unittest.TestCase):
     def run_cmd(self,args):
         a=cm.parser().parse_args(args); return a.fn(a)
     def test_init_and_validate(self): self.assertEqual(cm.validate(self.root),[])
+    def test_init_without_technical_domain_is_rejected(self):
+        # DEF-005: 不带技术领域时不得创建先天 validate 失败的案卷
+        p=Path(self.tmp.name)/"NO_DOMAIN"
+        a=cm.parser().parse_args(["init",str(p),"--case-id","ND","--application-type","utility_model"])
+        self.assertEqual(a.fn(a),2)
+        self.assertFalse(p.exists())
     def test_fact_requires_source_before_confirmation(self):
         self.run_cmd(["fact-add",str(self.root),"--fact-id","F1","--statement","material"])
         self.assertEqual(self.run_cmd(["fact-confirm",str(self.root),"--fact-id","F1","--confirmed-by","inventor"]),2)

@@ -90,6 +90,9 @@ def validate(root):
     return errors
 
 def init(a):
+    # DEF-005: 缺少技术领域时拒绝建案，避免生成先天 validate 失败的空 domains 案卷
+    if not a.technical_domain:
+        print("ERROR: 建案至少需要 --technical-domain 一项",file=sys.stderr); return 2
     root=Path(a.directory).expanduser().resolve()
     if root.exists() and any(root.iterdir()): print("ERROR: 目标目录非空",file=sys.stderr); return 2
     root.mkdir(parents=True,exist_ok=True)
