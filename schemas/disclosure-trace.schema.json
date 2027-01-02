@@ -8,5 +8,6 @@
     "target_refs":{"type":"array","items":{"type":"string"}},"derivation_note":{"type":["string","null"]},
     "support_assessment":{"enum":["direct","implicit","derived","unsupported","pending"]},
     "review_status":{"enum":["not_reviewed","accepted","rejected","needs_inventor_confirmation"]},
-    "reviewer":{"type":["string","null"]},"reviewed_at":{"type":["string","null"],"format":"date-time"}}
+    "reviewer":{"type":["string","null"]},"reviewed_at":{"type":["string","null"],"format":"date-time"}},
+  "allOf":[{"if":{"properties":{"support_assessment":{"const":"derived"}}},"then":{"required":["derivation_note"],"properties":{"derivation_note":{"type":"string","minLength":1}}}}]
 }
