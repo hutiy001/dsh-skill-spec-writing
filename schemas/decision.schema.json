@@ -1,0 +1,14 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://github.com/hutiy001/dsh-skill-spec-writing/schemas/decision.schema.json",
+  "title":"Human Decision Record","type":"object",
+  "required":["decision_id","question","impact_scope","status","created_at"],
+  "properties":{"decision_id":{"type":"string","minLength":1},"question":{"type":"string","minLength":1},
+    "impact_scope":{"type":"array","items":{"type":"string"}},"options":{"type":"array","items":{"type":"string"}},
+    "recommended_option":{"type":["string","null"]},"risk_if_unresolved":{"type":"string"},
+    "status":{"enum":["pending","approved","rejected","superseded"]},"decision_maker":{"type":["string","null"]},
+    "resolution":{"type":"string"},"created_at":{"type":"string","format":"date-time"},
+    "resolved_at":{"type":["string","null"],"format":"date-time"}},
+  "allOf":[{"if":{"properties":{"status":{"enum":["approved","rejected","superseded"]}}},
+    "then":{"required":["decision_maker","resolution","resolved_at"]}}]
+}
