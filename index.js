@@ -17,6 +17,7 @@ const DEFAULT_ASSET_ROOT = fileURLToPath(new URL('./assets/', import.meta.url))
 
 /** 解析 SKILL.md 的 YAML frontmatter；支持单行、单/双引号及 > / | 块标量。 */
 function parseFrontmatter(raw, path) {
+  if (raw.charCodeAt(0) === 0xFEFF) raw = raw.slice(1)
   const m = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u.exec(raw)
   if (m === null) throw new Error(`skill-spec-writing: ${path} 缺少 YAML frontmatter`)
   const lines = m[1].split(/\r?\n/u)
@@ -39,7 +40,8 @@ function parseFrontmatter(raw, path) {
       : body.join('\n').trim()
   } else if (inline.startsWith('"')) {
     try { description = JSON.parse(inline) } catch { throw new Error(`skill-spec-writing: ${path} 的 description 双引号格式无效`) }
-  } else if (inline.startsWith("'") && inline.endsWith("'")) {
+  } else if (inline.startsWith("'")) {
+    if (!inline.endsWith("'") || inline.length < 2) throw new Error(`skill-spec-writing: ${path} 的 description 单引号格式无效`)
     description = inline.slice(1, -1).replace(/''/gu, "'")
   }
   if (typeof description !== 'string' || description.trim().length === 0) throw new Error(`skill-spec-writing: ${path} 的 description 为空`)
