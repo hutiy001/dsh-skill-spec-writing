@@ -1,0 +1,11 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://github.com/hutiy001/dsh-skill-spec-writing/schemas/capability.schema.json",
+  "title":"Adapter Capability","type":"object",
+  "required":["capability_id","status","tool_name","tool_version","validation_level","limitations"],
+  "properties":{"capability_id":{"type":"string","minLength":1},"status":{"enum":["available","unavailable","degraded"]},
+    "tool_name":{"type":["string","null"]},"tool_version":{"type":["string","null"]},
+    "validation_level":{"enum":["not_tested","syntax","unit_tested","integration_tested","real_environment_tested"]},
+    "limitations":{"type":"array","items":{"type":"string"}},"fallback":{"type":["string","null"]},
+    "checked_at":{"type":["string","null"],"format":"date-time"}}
+}
