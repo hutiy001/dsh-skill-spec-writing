@@ -38,11 +38,11 @@ Each `events.jsonl` line is one JSON object with `event_id`, `timestamp`, `event
 
 ## Evidence semantics
 
-SHA-256 identifies exact bytes; it does not establish factual truth. `verification_level` describes recorded review, not a guarantee. A `tool_execution` record requires tool name/version but is not independently attested by this lightweight CLI. Trusted adapters should add execution IDs, signed attestations or CI artifacts.
+SHA-256 identifies exact bytes; it does not establish factual truth. `verification_level` describes recorded review, not a guarantee. The `confirmed_by`, `decision_maker` and `reviewer` fields are user-supplied labels in this single-user CLI, not authenticated identities or electronic signatures. A `tool_execution` record requires tool name/version but is not independently attested by this lightweight CLI. Trusted adapters should add execution IDs, signed attestations or CI artifacts.
 
 ## Snapshot semantics
 
-A snapshot records relative paths, sizes and SHA-256 digests. It is not a backup and cannot restore deleted files. Use the organization's approved backup process and periodically test restore.
+A snapshot records relative paths, sizes and SHA-256 digests. It refuses symbolic links. It is not a backup and cannot restore deleted files. Use the organization's approved backup process and periodically test restore.
 
 ## Safe usage
 
