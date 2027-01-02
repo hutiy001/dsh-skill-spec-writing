@@ -9,6 +9,7 @@ from pathlib import Path
 SCHEMA_VERSION = "1.0.0"
 APPLICATION_TYPES = {"invention", "utility_model", "design", "undetermined"}
 WORKFLOW_MODES = {"new_application", "amendment", "office_action", "reexamination", "analysis", "other"}
+TECHNICAL_FORMS = {"product", "method", "material", "system", "process", "combination", "other"}
 FACT_STATUSES = {"unverified", "conflicted", "confirmed", "superseded"}
 TRACE_SUPPORT = {"direct", "implicit", "derived", "unsupported", "pending"}
 TRACE_REVIEW = {"not_reviewed", "accepted", "rejected", "needs_inventor_confirmation"}
@@ -54,6 +55,7 @@ def validate(root):
     domains=case.get("technical_domains")
     if not isinstance(domains,list) or not domains or not all(isinstance(x,str) and x.strip() for x in domains): errors.append("technical_domains 必须是非空字符串数组")
     if case.get("workflow_mode") not in WORKFLOW_MODES: errors.append("workflow_mode 无效")
+    if case.get("technical_form") not in TECHNICAL_FORMS: errors.append("technical_form 无效")
     for filename, allowed in (("01_baseline/facts.json", FACT_STATUSES), ("04_review/decisions.json", DECISION_STATUSES), ("03_evidence/evidence.json", None)):
         try: rows=read_json(root/filename, [])
         except (OSError,json.JSONDecodeError) as e: errors.append(f"{filename} 无法读取：{e}"); continue
@@ -70,6 +72,20 @@ def validate(root):
                 if row.get("status")=="confirmed" and (not row.get("confirmed_by") or not row.get("source_refs")): errors.append(f"facts[{i}] confirmed 必须有确认人和来源")
             if "evidence" in filename:
                 if not isinstance(row.get("sha256"),str) or len(row["sha256"])!=64: errors.append(f"evidence[{i}] SHA-256 无效")
+    try: traces=read_json(root/"01_baseline/disclosure-traces.json",[])
+    except (OSError,json.JSONDecodeError) as e: errors.append(f"disclosure-traces.json 无法读取：{e}"); traces=[]
+    if not isinstance(traces,list): errors.append("disclosure-traces.json 必须是数组")
+    else:
+        trace_ids=set()
+        for i,t in enumerate(traces):
+            if not isinstance(t,dict): errors.append(f"disclosure-traces[{i}] 必须是对象"); continue
+            tid=t.get("trace_id")
+            if not tid or tid in trace_ids: errors.append(f"disclosure-traces[{i}] trace_id 缺失或重复")
+            trace_ids.add(tid)
+            if not t.get("source_refs") or not t.get("target_refs"): errors.append(f"disclosure-traces[{i}] 必须有 source_refs 和 target_refs")
+            if t.get("support_assessment") not in TRACE_SUPPORT: errors.append(f"disclosure-traces[{i}] support_assessment 无效")
+            if t.get("review_status") not in TRACE_REVIEW: errors.append(f"disclosure-traces[{i}] review_status 无效")
+            if t.get("review_status")=="accepted" and t.get("support_assessment") in {"unsupported","pending"}: errors.append(f"disclosure-traces[{i}] 不支持或待确认内容不能标记 accepted")
     return errors
 
 def init(a):
