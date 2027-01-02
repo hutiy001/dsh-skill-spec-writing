@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """Dependency-free single-user case ledger. Metadata only; never edits source documents."""
 from __future__ import annotations
-import argparse, hashlib, json, os, sys, tempfile
+import argparse, hashlib, json, os, sys, tempfile, uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -37,7 +37,7 @@ def write_json(path, data):
         raise
 
 def event(root, kind, payload):
-    item = {"event_id": hashlib.sha256(f"{now()}:{os.getpid()}:{kind}".encode()).hexdigest()[:20],
+    item = {"event_id": uuid.uuid4().hex,
             "timestamp": now(), "event_type": kind, "payload": payload}
     p = root/"06_history"/"events.jsonl"; p.parent.mkdir(parents=True, exist_ok=True)
     with p.open("a", encoding="utf-8", newline="\n") as f:
@@ -86,6 +86,7 @@ def validate(root):
             if t.get("support_assessment") not in TRACE_SUPPORT: errors.append(f"disclosure-traces[{i}] support_assessment 无效")
             if t.get("review_status") not in TRACE_REVIEW: errors.append(f"disclosure-traces[{i}] review_status 无效")
             if t.get("review_status")=="accepted" and t.get("support_assessment") in {"unsupported","pending"}: errors.append(f"disclosure-traces[{i}] 不支持或待确认内容不能标记 accepted")
+            if t.get("review_status")=="accepted" and t.get("support_assessment")=="derived" and not t.get("derivation_note"): errors.append(f"disclosure-traces[{i}] 推导特征 accepted 必须保留推导依据")
     return errors
 
 def init(a):
@@ -186,6 +187,8 @@ def trace_review(a):
         if x.get("trace_id")==a.trace_id:
             if a.review_status=="accepted" and x.get("support_assessment") in {"unsupported","pending"}:
                 print("ERROR: unsupported/pending 支持关系不能标记 accepted",file=sys.stderr); return 2
+            if a.review_status=="accepted" and x.get("support_assessment")=="derived" and not x.get("derivation_note"):
+                print("ERROR: 推导特征必须提供 derivation_note",file=sys.stderr); return 2
             x.update(review_status=a.review_status,reviewer=a.reviewer,reviewed_at=now()); found=True
     if not found: print("ERROR: 未找到 trace_id",file=sys.stderr); return 2
     write_json(p,rows); event(root,"disclosure_trace.reviewed",{"trace_id":a.trace_id,"review_status":a.review_status,"reviewer":a.reviewer})
@@ -198,6 +201,8 @@ def snapshot(a):
         return 2
     files=[]
     for p in sorted(root.rglob("*")):
+        if p.is_symlink():
+            print(f"ERROR: 快照拒绝符号链接：{p.relative_to(root)}",file=sys.stderr); return 2
         if not p.is_file(): continue
         rel=p.relative_to(root).as_posix()
         if rel.startswith("06_history/snapshots/") or rel.endswith((".tmp",".lock")): continue
@@ -221,7 +226,7 @@ def parser():
     p=argparse.ArgumentParser(description="Spec Writing V2 case metadata ledger (single-user; metadata only)")
     s=p.add_subparsers(dest="cmd",required=True)
     x=s.add_parser("init"); x.add_argument("directory"); x.add_argument("--case-id",required=True); x.add_argument("--application-type",choices=sorted(APPLICATION_TYPES),default="undetermined")
-    x.add_argument("--technical-domain",action="append",default=[]); x.add_argument("--technical-form",default="other")
+    x.add_argument("--technical-domain",action="append",default=[]); x.add_argument("--technical-form",choices=sorted(TECHNICAL_FORMS),default="other")
     x.add_argument("--workflow-mode",choices=sorted(WORKFLOW_MODES),default="new_application"); x.add_argument("--jurisdiction",default="CN"); x.set_defaults(fn=init)
     x=s.add_parser("validate"); x.add_argument("case_dir"); x.set_defaults(fn=validate_cmd)
     x=s.add_parser("snapshot"); x.add_argument("case_dir"); x.set_defaults(fn=snapshot)
