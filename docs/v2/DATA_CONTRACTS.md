@@ -9,6 +9,7 @@ CASE-ID/
 ├── case.json
 ├── 00_input/                 # immutable user source copies
 ├── 01_baseline/facts.json    # fact registry
+│   └── disclosure-traces.json # source-to-feature-to-claim/specification trace
 ├── 02_work/                 # working artifacts only
 ├── 03_evidence/evidence.json
 ├── 04_review/decisions.json
@@ -26,6 +27,10 @@ CASE-ID/
 - `evidence.schema.json`: provenance, source hash, producer, tool version and limitations.
 - `disclosure-trace.schema.json`: source-to-feature-to-claim/specification support map.
 - `task.schema.json`: task state and immutable input manifest.
+- `quality-gate.schema.json`: PASS/FAIL/BLOCKED/NOT_RUN/WAIVED results and auditable waiver metadata.
+- `capability.schema.json`: adapter availability, tool version, validation level and limitations.
+- `change-record.schema.json`: semantic change class, impacted references and revalidation status.
+- `prior-art-search.schema.json`: search scope, database/query/date and retrieved publication references.
 
 ## Event envelope
 
