@@ -1,0 +1,29 @@
+name: verify
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Node syntax and bundle
+        run: |
+          node --check index.js
+          npm run verify
+      - name: Existing claim audit regression
+        run: python scripts/regression.py
+      - name: V2 case ledger tests
+        run: python -m unittest discover -s tests -v
+      - name: Python compile
+        run: python -m py_compile tools/*.py scripts/*.py tests/*.py
+      - name: JSON contract parse
+        run: python -c "import json,pathlib; [json.loads(p.read_text(encoding='utf-8')) for p in pathlib.Path('schemas').glob('*.json')]"
