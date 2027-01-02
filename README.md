@@ -1,6 +1,6 @@
 # 专利说明书撰写技能 · dsh-skill-spec-writing
 
-把「审交底、验三维、写专利、出附图、保真定稿」从一次性对话劳动，变成**可复用的技能 + 五个工具脚本 + 一项随包回归**。任何智能体、任何会话、任何预设都能加载。
+把「审交底、验三维、写专利、出附图、保真定稿」从一次性对话劳动，变成**可复用的技能 + 五个专业文档工具 + 可选案件台账 + 自动化回归**。任何智能体、任何会话、任何预设都能加载。
 
 技能名：`spec-writing` ｜ **v2.0.0-rc.1（架构基础预览）**
 
@@ -40,6 +40,8 @@ python tools/case_manager.py init ./CASE-001 --case-id CASE-001 --application-ty
 python tools/case_manager.py validate ./CASE-001
 python tools/case_manager.py fact-add ./CASE-001 --fact-id F-001 --statement "外壳材料为不锈钢" --source-ref "00_input/disclosure.docx#p3"
 python tools/case_manager.py fact-confirm ./CASE-001 --fact-id F-001 --confirmed-by inventor
+python tools/case_manager.py trace-add ./CASE-001 --trace-id T-001 --feature-id FTR-001 --feature-text check-valve --source-ref 00_input/disclosure.docx#p4 --target-ref claims:1 --support-assessment direct
+python tools/case_manager.py trace-review ./CASE-001 --trace-id T-001 --review-status accepted --reviewer patent-auditor
 python tools/case_manager.py evidence-add ./CASE-001 --evidence-id EV-001 --evidence-type source --source-file ./CASE-001/00_input/disclosure.docx --producer user
 python tools/case_manager.py snapshot ./CASE-001
 ```
@@ -116,9 +118,7 @@ plugin_manager install_bundle <克隆目录>
 
 ```bash
 node --check index.js
-npm run verify
-python scripts/regression.py
-python -m py_compile tools/spec_formula.py tools/spec_figure_audit.py tools/spec_render.py scripts/regression.py
+npm run verify:all
 ```
 
 ## 许可
