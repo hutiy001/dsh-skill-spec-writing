@@ -19,6 +19,8 @@ jobs:
         run: |
           node --check index.js
           npm run verify
+      - name: Frontmatter parser edge cases
+        run: npm run test:frontmatter
       - name: Existing claim audit regression
         run: python scripts/regression.py
       - name: V2 case ledger tests
