@@ -1,0 +1,12 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://github.com/hutiy001/dsh-skill-spec-writing/schemas/disclosure-trace.schema.json",
+  "title":"Disclosure Trace Record","type":"object",
+  "required":["trace_id","feature_id","feature_text","source_refs","target_refs","support_assessment","review_status"],
+  "properties":{"trace_id":{"type":"string","minLength":1},"feature_id":{"type":"string","minLength":1},
+    "feature_text":{"type":"string","minLength":1},"source_refs":{"type":"array","minItems":1,"items":{"type":"string"}},
+    "target_refs":{"type":"array","items":{"type":"string"}},"derivation_note":{"type":["string","null"]},
+    "support_assessment":{"enum":["direct","implicit","derived","unsupported","pending"]},
+    "review_status":{"enum":["not_reviewed","accepted","rejected","needs_inventor_confirmation"]},
+    "reviewer":{"type":["string","null"]},"reviewed_at":{"type":["string","null"],"format":"date-time"}}
+}
