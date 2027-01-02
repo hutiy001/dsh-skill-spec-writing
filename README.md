@@ -31,7 +31,7 @@
 
 ## V2.0 架构基础（RC）
 
-本版本采用模块化单体，不引入微服务。六个逻辑子系统、案件事实/决策/证据台账、披露支持追踪契约和显式工具边界见 [`docs/v2/ARCHITECTURE.md`](docs/v2/ARCHITECTURE.md)。数据结构见 [`schemas/`](schemas/)，迁移说明见 [`docs/v2/MIGRATION.md`](docs/v2/MIGRATION.md)。
+本版本采用模块化单体，不引入微服务。六个逻辑子系统、案件事实/决策/证据台账、披露支持追踪契约和显式工具边界见 [`docs/v2/ARCHITECTURE.md`](docs/v2/ARCHITECTURE.md)。数据结构见 [`schemas/`](schemas/)，迁移说明见 [`docs/v2/MIGRATION.md`](docs/v2/MIGRATION.md)，实现与未实现边界见 [`docs/v2/IMPLEMENTATION_STATUS.md`](docs/v2/IMPLEMENTATION_STATUS.md)。
 
 新增可选案件台账工具 `tools/case_manager.py`：创建案件工作区、登记未确认事实、标记事实冲突、记录人工决策、登记案件内证据 SHA-256、生成完整性快照清单。它**不编辑 DOCX、不判断法律/技术实质、不证明来源内容真实，也不是备份或多用户数据库**。写入操作按单用户串行使用。
 
