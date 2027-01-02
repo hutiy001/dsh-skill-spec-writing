@@ -64,6 +64,13 @@ class CaseManagerTests(unittest.TestCase):
         self.assertEqual(args.fn(args),0)
         args=cm.parser().parse_args(["trace-review",str(self.root),"--trace-id","T2","--review-status","accepted","--reviewer","reviewer"])
         self.assertEqual(args.fn(args),2)
+    def test_unsupported_trace_without_source_is_registrable(self):
+        # DEF-006 回归：unsupported 特征按定义无披露来源，必须允许无 source_ref 登记
+        args=cm.parser().parse_args(["trace-add",str(self.root),"--trace-id","T4","--feature-id","FTR4","--feature-text","阻尼比0.08～0.12","--target-ref","spec:emb2","--support-assessment","unsupported"])
+        self.assertEqual(args.fn(args),0)
+        args=cm.parser().parse_args(["trace-add",str(self.root),"--trace-id","T5","--feature-id","FTR5","--feature-text","无来源的非unsupported特征","--target-ref","claims:1","--support-assessment","direct"])
+        self.assertEqual(args.fn(args),2)
+        self.assertEqual(cm.validate(self.root),[])
     def test_derived_trace_requires_derivation_note_before_acceptance(self):
         args=cm.parser().parse_args(["trace-add",str(self.root),"--trace-id","T3","--feature-id","FTR3","--feature-text","推导特征","--source-ref","source#p1","--target-ref","claims:1","--support-assessment","derived"])
         self.assertEqual(args.fn(args),0)

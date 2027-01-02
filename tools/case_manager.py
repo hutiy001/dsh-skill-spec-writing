@@ -82,7 +82,7 @@ def validate(root):
             tid=t.get("trace_id")
             if not tid or tid in trace_ids: errors.append(f"disclosure-traces[{i}] trace_id 缺失或重复")
             trace_ids.add(tid)
-            if not t.get("source_refs") or not t.get("target_refs"): errors.append(f"disclosure-traces[{i}] 必须有 source_refs 和 target_refs")
+            if (not t.get("target_refs") or (t.get("support_assessment")!="unsupported" and not t.get("source_refs"))): errors.append(f"disclosure-traces[{i}] 必须有 target_refs；除 unsupported 外还必须有 source_refs")
             if t.get("support_assessment") not in TRACE_SUPPORT: errors.append(f"disclosure-traces[{i}] support_assessment 无效")
             if t.get("review_status") not in TRACE_REVIEW: errors.append(f"disclosure-traces[{i}] review_status 无效")
             if t.get("review_status")=="accepted" and t.get("support_assessment") in {"unsupported","pending"}: errors.append(f"disclosure-traces[{i}] 不支持或待确认内容不能标记 accepted")
@@ -174,7 +174,9 @@ def evidence_add(a):
 def trace_add(a):
     root=Path(a.case_dir).resolve(); p=root/"01_baseline/disclosure-traces.json"; rows=read_json(p,[])
     if any(x.get("trace_id")==a.trace_id for x in rows): print("ERROR: trace_id 已存在",file=sys.stderr); return 2
-    if not a.source_ref or not a.target_ref: print("ERROR: 披露追踪必须有来源和目标引用",file=sys.stderr); return 2
+    # unsupported 特征按定义无披露来源，允许缺省 source_ref；其余类型必须有来源与目标
+    if not a.target_ref or (a.support_assessment != "unsupported" and not a.source_ref):
+        print("ERROR: 披露追踪必须有目标引用；除 unsupported 外还必须有来源引用",file=sys.stderr); return 2
     rows.append({"trace_id":a.trace_id,"feature_id":a.feature_id,"feature_text":a.feature_text,
                  "source_refs":a.source_ref,"target_refs":a.target_ref,"derivation_note":a.derivation_note,
                  "support_assessment":a.support_assessment,"review_status":"not_reviewed","reviewer":None,"reviewed_at":None})
