@@ -18,13 +18,13 @@ const DEFAULT_ASSET_ROOT = fileURLToPath(new URL('./assets/', import.meta.url))
 /** 解析 SKILL.md 的 YAML frontmatter；支持单行、单/双引号及 > / | 块标量。 */
 function parseFrontmatter(raw, path) {
   const m = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u.exec(raw)
-  if (m === null) throw new Error(\`skill-spec-writing: \${path} 缺少 YAML frontmatter\`)
+  if (m === null) throw new Error(`skill-spec-writing: ${path} 缺少 YAML frontmatter`)
   const lines = m[1].split(/\r?\n/u)
   const nameLine = lines.find((line) => /^name:\s*/u.test(line))
   const name = nameLine?.replace(/^name:\s*/u, '').trim()
-  if (name !== SKILL_NAME) throw new Error(\`skill-spec-writing: \${path} 的 name 必须为 \${SKILL_NAME}\`)
+  if (name !== SKILL_NAME) throw new Error(`skill-spec-writing: ${path} 的 name 必须为 ${SKILL_NAME}`)
   const start = lines.findIndex((line) => /^description:\s*/u.test(line))
-  if (start < 0) throw new Error(\`skill-spec-writing: \${path} 缺少 description\`)
+  if (start < 0) throw new Error(`skill-spec-writing: ${path} 缺少 description`)
   const inline = lines[start].replace(/^description:\s*/u, '').trim()
   let description = inline
   if (/^[>|][+-]?$/u.test(inline)) {
@@ -38,11 +38,11 @@ function parseFrontmatter(raw, path) {
       ? body.join(' ').replace(/\s*\n\s*/gu, ' ').trim()
       : body.join('\n').trim()
   } else if (inline.startsWith('"')) {
-    try { description = JSON.parse(inline) } catch { throw new Error(\`skill-spec-writing: \${path} 的 description 双引号格式无效\`) }
+    try { description = JSON.parse(inline) } catch { throw new Error(`skill-spec-writing: ${path} 的 description 双引号格式无效`) }
   } else if (inline.startsWith("'") && inline.endsWith("'")) {
     description = inline.slice(1, -1).replace(/''/gu, "'")
   }
-  if (typeof description !== 'string' || description.trim().length === 0) throw new Error(\`skill-spec-writing: \${path} 的 description 为空\`)
+  if (typeof description !== 'string' || description.trim().length === 0) throw new Error(`skill-spec-writing: ${path} 的 description 为空`)
   return { description: description.trim(), content: raw.slice(m[0].length).trim() }
 }
 function persistentReadFailure(error) {
