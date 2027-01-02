@@ -10,7 +10,7 @@
 
 ## Versioning
 
-This branch is a V2.0 release candidate. Package version is `2.0.0-rc.1`; no stable 2.0.0 release is implied until CI and a real-case acceptance run pass.
+Version `2.0.0` is the stable release. CI and a real-case end-to-end acceptance run have passed; CAD/BRep validation and organizational backup restore remain environment-dependent checks and are not claimed unless actually executed.
 
 ## Migration steps
 

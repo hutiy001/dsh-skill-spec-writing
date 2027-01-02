@@ -1,6 +1,6 @@
 {
   "name": "dsh-skill-spec-writing",
-  "version": "2.0.0-rc.1",
+  "version": "2.0.0",
   "type": "module",
   "description": "Patent application document engineering skill with claim/specification review, disclosure traceability, case facts and evidence ledger, controlled DOCX/OMML tools, CAD adapter boundaries and reproducible quality gates.",
   "keywords": [

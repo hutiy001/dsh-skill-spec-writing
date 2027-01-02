@@ -406,4 +406,4 @@ OOXML 检查不等于 WPS 真渲染；PDF 文本抽取不等于逐页视觉审�
 **v1.3.0（GitHub 发布版）**：把模型意图/装配/真实干涉验收（M1–M5）、相切过渡轮廓线与真实 JPG、独立角色实质复核、回归自测一并固化；新增 `references/zl2610861-lessons.md` 完整案例；技能内路径改为相对占位；补齐 `scripts/regression.py`。最终登记结果以本包 `package.json`、Git 标签及 Release 为准。
 
 
-**v2.0.0-rc.1（架构基础预览）**：增加模块化单体架构规范、案件四维分类、事实/决策/证据台账、披露追踪与任务快照数据契约、可选 `case_manager.py`、frontmatter 解析健壮性修复及自动化测试。该 RC 尚未完成真实案件端到端、WPS/CAD 真机和备份恢复验收。
+**v2.0.0（正式版）**：增加模块化单体架构规范、案件四维分类、事实/决策/证据台账、披露追踪与任务快照数据契约、可选 `case_manager.py`、frontmatter 解析健壮性修复、任务/质量闸门/变更影响工具及自动化测试。本版已完成真实机械实用新型案件端到端、DSH 0.4.0-rc.2 与 Windows WPS 真机 DOCX/OMML/PDF 渲染、本地与远端 CI、安全与回滚验收；CAD/BRep 真机验证与组织备份恢复属环境相关项，未执行时不宣称通过。最终登记结果以本包 `package.json`、Git 标签及 Release 为准。

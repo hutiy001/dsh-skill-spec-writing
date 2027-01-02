@@ -44,4 +44,4 @@ Schemas define intended contracts only. They do not make these capabilities avai
 
 ## Release decision
 
-This is version 2.0.0-rc.1, not a stable production release. CI passing proves the listed automated checks only. Stable 2.0.0 requires the environment-dependent acceptance above and explicit maintainer review.
+This is version 2.0.0, released as stable after explicit maintainer approval. Local and remote CI, a real mechanical utility-model case end to end, Windows WPS DOCX/OMML/PDF rendering, security and rollback checks have passed. CAD/BRep validation, organizational backup restore, external-service permissions and multi-user concurrency are environment-dependent and were NOT_RUN in this acceptance; they are not claimed as verified.
