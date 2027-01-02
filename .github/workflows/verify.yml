@@ -26,6 +26,6 @@ jobs:
       - name: V2 case ledger tests
         run: python -m unittest discover -s tests -v
       - name: Python compile
-        run: python -m py_compile tools/*.py scripts/*.py tests/*.py
+        run: python -m compileall -q tools scripts tests
       - name: JSON contract parse
         run: python -c "import json,pathlib; [json.loads(p.read_text(encoding='utf-8')) for p in pathlib.Path('schemas').glob('*.json')]"
