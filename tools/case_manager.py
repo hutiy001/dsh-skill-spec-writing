@@ -10,6 +10,8 @@ SCHEMA_VERSION = "1.0.0"
 APPLICATION_TYPES = {"invention", "utility_model", "design", "undetermined"}
 WORKFLOW_MODES = {"new_application", "amendment", "office_action", "reexamination", "analysis", "other"}
 FACT_STATUSES = {"unverified", "conflicted", "confirmed", "superseded"}
+TRACE_SUPPORT = {"direct", "implicit", "derived", "unsupported", "pending"}
+TRACE_REVIEW = {"not_reviewed", "accepted", "rejected", "needs_inventor_confirmation"}
 DECISION_STATUSES = {"pending", "approved", "rejected", "superseded"}
 EVIDENCE_TYPES = {"source", "tool_execution", "ai_analysis", "human_review", "deliverable"}
 DIRS = ("00_input", "01_baseline", "02_work", "03_evidence", "04_review", "05_delivery", "06_history")
@@ -79,7 +81,7 @@ def init(a):
           "technical_domains":a.technical_domain,"technical_form":a.technical_form,"workflow_mode":a.workflow_mode,
           "baseline_version":"1.0.0","legal_context":{"jurisdiction":a.jurisdiction,"filing_date":None,"priority_date":None,"rules_snapshot_id":None,"last_verified_at":None}}
     write_json(root/"case.json",case)
-    write_json(root/"01_baseline/facts.json",[]); write_json(root/"03_evidence/evidence.json",[]); write_json(root/"04_review/decisions.json",[])
+    write_json(root/"01_baseline/facts.json",[]); write_json(root/"01_baseline/disclosure-traces.json",[]); write_json(root/"03_evidence/evidence.json",[]); write_json(root/"04_review/decisions.json",[])
     event(root,"case.initialized",{"case_id":a.case_id,"schema_version":SCHEMA_VERSION})
     print(f"PASS: 案件工作区已创建：{root}"); return 0
 
@@ -152,6 +154,26 @@ def evidence_add(a):
     write_json(p,rows); event(root,"evidence.registered",{"evidence_id":a.evidence_id,"sha256":digest})
     print(f"PASS: 证据已登记 SHA-256={digest}（哈希不证明内容真实）"); return 0
 
+def trace_add(a):
+    root=Path(a.case_dir).resolve(); p=root/"01_baseline/disclosure-traces.json"; rows=read_json(p,[])
+    if any(x.get("trace_id")==a.trace_id for x in rows): print("ERROR: trace_id 已存在",file=sys.stderr); return 2
+    if not a.source_ref or not a.target_ref: print("ERROR: 披露追踪必须有来源和目标引用",file=sys.stderr); return 2
+    rows.append({"trace_id":a.trace_id,"feature_id":a.feature_id,"feature_text":a.feature_text,
+                 "source_refs":a.source_ref,"target_refs":a.target_ref,"derivation_note":a.derivation_note,
+                 "support_assessment":a.support_assessment,"review_status":"not_reviewed","reviewer":None,"reviewed_at":None})
+    write_json(p,rows); event(root,"disclosure_trace.created",{"trace_id":a.trace_id,"feature_id":a.feature_id})
+    print("PASS: 披露追踪已登记；尚未代表支持关系通过"); return 0
+
+def trace_review(a):
+    root=Path(a.case_dir).resolve(); p=root/"01_baseline/disclosure-traces.json"; rows=read_json(p,[]); found=False
+    for x in rows:
+        if x.get("trace_id")==a.trace_id:
+            if a.review_status=="accepted" and x.get("support_assessment") in {"unsupported","pending"}:
+                print("ERROR: unsupported/pending 支持关系不能标记 accepted",file=sys.stderr); return 2
+            x.update(review_status=a.review_status,reviewer=a.reviewer,reviewed_at=now()); found=True
+    if not found: print("ERROR: 未找到 trace_id",file=sys.stderr); return 2
+    write_json(p,rows); event(root,"disclosure_trace.reviewed",{"trace_id":a.trace_id,"review_status":a.review_status,"reviewer":a.reviewer})
+    print(f"PASS: 披露追踪复核状态已更新为 {a.review_status}"); return 0
 def snapshot(a):
     root=Path(a.case_dir).resolve(); errors=validate(root)
     if errors:
@@ -187,6 +209,8 @@ def parser():
     x.add_argument("--workflow-mode",choices=sorted(WORKFLOW_MODES),default="new_application"); x.add_argument("--jurisdiction",default="CN"); x.set_defaults(fn=init)
     x=s.add_parser("validate"); x.add_argument("case_dir"); x.set_defaults(fn=validate_cmd)
     x=s.add_parser("snapshot"); x.add_argument("case_dir"); x.set_defaults(fn=snapshot)
+    x=s.add_parser("trace-add"); x.add_argument("case_dir"); x.add_argument("--trace-id",required=True); x.add_argument("--feature-id",required=True); x.add_argument("--feature-text",required=True); x.add_argument("--source-ref",action="append",default=[]); x.add_argument("--target-ref",action="append",default=[]); x.add_argument("--support-assessment",choices=sorted(TRACE_SUPPORT),default="pending"); x.add_argument("--derivation-note"); x.set_defaults(fn=trace_add)
+    x=s.add_parser("trace-review"); x.add_argument("case_dir"); x.add_argument("--trace-id",required=True); x.add_argument("--review-status",choices=sorted(TRACE_REVIEW-{"not_reviewed"}),required=True); x.add_argument("--reviewer",required=True); x.set_defaults(fn=trace_review)
     x=s.add_parser("fact-add"); x.add_argument("case_dir"); x.add_argument("--fact-id",required=True); x.add_argument("--statement",required=True); x.add_argument("--source-ref",action="append",default=[]); x.add_argument("--origin-kind",choices=["source","human_confirmed","derived","ai_inference"],default="source"); x.set_defaults(fn=add_fact)
     x=s.add_parser("fact-confirm"); x.add_argument("case_dir"); x.add_argument("--fact-id",required=True); x.add_argument("--confirmed-by",required=True); x.set_defaults(fn=fact_confirm)
     x=s.add_parser("fact-conflict"); x.add_argument("case_dir"); x.add_argument("--fact-id",required=True); x.add_argument("--conflict-ref",action="append",default=[]); x.set_defaults(fn=fact_conflict)
