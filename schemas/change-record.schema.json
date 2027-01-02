@@ -9,5 +9,6 @@
     "changed_refs":{"type":"array","minItems":1,"items":{"type":"string"}},
     "impact_refs":{"type":"array","items":{"type":"string"}},
     "approval_ref":{"type":["string","null"]},"created_at":{"type":"string","format":"date-time"},
-    "revalidation_status":{"enum":["pending","required","completed","blocked"]}}
+    "revalidation_status":{"enum":["pending","required","completed","blocked"]}},
+  "allOf":[{"if":{"properties":{"change_type":{"const":"claim_scope"}}},"then":{"required":["approval_ref"],"properties":{"approval_ref":{"type":"string","minLength":1}}}}]
 }
