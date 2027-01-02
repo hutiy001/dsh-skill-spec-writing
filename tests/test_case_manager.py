@@ -48,6 +48,17 @@ class CaseManagerTests(unittest.TestCase):
         self.assertEqual(len(snaps),1)
         data=json.loads(snaps[0].read_text())
         self.assertTrue(any(x["path"]=="00_input/source.txt" for x in data["files"]))
+    def test_disclosure_trace_requires_sources_and_targets(self):
+        args=cm.parser().parse_args(["trace-add",str(self.root),"--trace-id","T1","--feature-id","FTR1","--feature-text","止回结构","--source-ref","00_input/disclosure.docx#p2","--target-ref","claims:1","--support-assessment","direct"])
+        self.assertEqual(args.fn(args),0)
+        args=cm.parser().parse_args(["trace-review",str(self.root),"--trace-id","T1","--review-status","accepted","--reviewer","reviewer"])
+        self.assertEqual(args.fn(args),0)
+        self.assertEqual(cm.validate(self.root),[])
+    def test_unsupported_disclosure_trace_cannot_be_accepted(self):
+        args=cm.parser().parse_args(["trace-add",str(self.root),"--trace-id","T2","--feature-id","FTR2","--feature-text","新增特征","--source-ref","source#p1","--target-ref","claims:1","--support-assessment","unsupported"])
+        self.assertEqual(args.fn(args),0)
+        args=cm.parser().parse_args(["trace-review",str(self.root),"--trace-id","T2","--review-status","accepted","--reviewer","reviewer"])
+        self.assertEqual(args.fn(args),2)
     def test_invalid_application_type_is_rejected(self):
         data=json.loads((self.root/"case.json").read_text()); data["application_type"]="software_patent"
         cm.write_json(self.root/"case.json",data)
