@@ -1,0 +1,14 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://github.com/hutiy001/dsh-skill-spec-writing/schemas/evidence.schema.json",
+  "title":"Evidence Record","type":"object",
+  "required":["evidence_id","evidence_type","source_ref","sha256","producer","verification_level","created_at"],
+  "properties":{"evidence_id":{"type":"string","minLength":1},
+    "evidence_type":{"enum":["source","tool_execution","ai_analysis","human_review","deliverable"]},
+    "source_ref":{"type":"string","minLength":1},"sha256":{"type":"string","pattern":"^[a-f0-9]{64}$"},
+    "producer":{"type":"string","minLength":1},"tool_name":{"type":["string","null"]},
+    "tool_version":{"type":["string","null"]},"verification_level":{"enum":["source","automated","ai_reviewed","human_reviewed"]},
+    "created_at":{"type":"string","format":"date-time"},"limitations":{"type":"array","items":{"type":"string"}}},
+  "allOf":[{"if":{"properties":{"evidence_type":{"const":"tool_execution"}}},
+    "then":{"required":["tool_name","tool_version"]}}]
+}

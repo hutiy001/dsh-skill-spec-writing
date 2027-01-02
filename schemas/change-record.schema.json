@@ -1,0 +1,14 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://github.com/hutiy001/dsh-skill-spec-writing/schemas/change-record.schema.json",
+  "title":"Semantic Change Record","type":"object",
+  "required":["change_id","change_type","source_version","target_version","changed_refs","impact_refs","created_at"],
+  "properties":{"change_id":{"type":"string","minLength":1},
+    "change_type":{"enum":["editorial","terminology","identifier","structural","parameter_material","claim_scope","legal_context","source_baseline"]},
+    "source_version":{"type":"string"},"target_version":{"type":"string"},
+    "changed_refs":{"type":"array","minItems":1,"items":{"type":"string"}},
+    "impact_refs":{"type":"array","items":{"type":"string"}},
+    "approval_ref":{"type":["string","null"]},"created_at":{"type":"string","format":"date-time"},
+    "revalidation_status":{"enum":["pending","required","completed","blocked"]}},
+  "allOf":[{"if":{"properties":{"change_type":{"const":"claim_scope"}}},"then":{"required":["approval_ref"],"properties":{"approval_ref":{"type":"string","minLength":1}}}}]
+}

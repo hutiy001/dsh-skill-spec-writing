@@ -1,0 +1,13 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://github.com/hutiy001/dsh-skill-spec-writing/schemas/prior-art-search.schema.json",
+  "title":"Prior Art Search Snapshot","type":"object",
+  "required":["search_id","jurisdiction","search_scope","databases","queries","searched_at","documents"],
+  "properties":{"search_id":{"type":"string","minLength":1},"jurisdiction":{"type":"string","minLength":2},
+    "search_scope":{"type":"string","minLength":1},"databases":{"type":"array","items":{"type":"string"}},
+    "queries":{"type":"array","items":{"type":"string"}},"searched_at":{"type":"string","format":"date-time"},
+    "documents":{"type":"array","items":{"type":"object","required":["publication_id","source_ref"],
+      "properties":{"publication_id":{"type":"string"},"source_ref":{"type":"string"},
+        "publication_date":{"type":["string","null"],"format":"date"},"relevance_note":{"type":"string"}}}},
+    "limitations":{"type":"array","items":{"type":"string"}}}
+}

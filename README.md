@@ -1,15 +1,15 @@
 # 专利说明书撰写技能 · dsh-skill-spec-writing
 
-把「审交底、验三维、写专利、出附图、保真定稿」从一次性对话劳动，变成**可复用的技能 + 五个工具脚本 + 一项随包回归**。任何智能体、任何会话、任何预设都能加载。
+把「审交底、验三维、写专利、出附图、保真定稿」从一次性对话劳动，变成**可复用的技能 + 五个专业文档工具 + 可选案件台账 + 自动化回归**。任何智能体、任何会话、任何预设都能加载。
 
-技能名：`spec-writing` ｜ **v1.4.0**
+技能名：`spec-writing` ｜ **v2.0.0（正式版）**
 
 - 对多段权利要求合并审读，逐条检查独立权利要求的必要结构和从属引用路径。
 - R6 提示多项从属嵌套、带标号的首次指代风险和不同分支重复引入同一标号的情况。无标号术语、必要特征与零件身份仍需人工核对。
 - 在模板副本上填写，保护固定文字。按部件位置、配合对象和功能同步更新正文及附图。
 - 默认使用真实 JPG 和无圆点引线。按 Word 排版尺寸检查附图缩至三分之二及摘要图缩入 4 cm × 6 cm 后的清晰度。
 
-运行 `python scripts/regression.py` 检查 14 项回归用例，运行 `node scripts/verify-bundle.mjs .` 验证插件加载。
+运行 `npm run verify:all` 执行插件、frontmatter、既有权项回归、V2 台账测试及 Python 编译检查。
 
 ## 它提供什么
 
@@ -29,7 +29,26 @@
 - **五分节原位填入**：保留模板节、页眉、图片和既有对象，只调对应节版式；附件标题可能在页眉，不能只搜正文。WPS 真渲染后读 PDF 核页数、乱码，文本后端缺一个就回退另一个，都没有须明确失败。
 - **红线**：不编造参数（用 `【待补充：……】`）、不擅自改权利要求实体内容、没跑脚本不许说「已核验」。
 
-## 五个工具
+## V2.0 架构基础（RC）
+
+本版本采用模块化单体，不引入微服务。六个逻辑子系统、案件事实/决策/证据台账、披露支持追踪契约和显式工具边界见 [`docs/v2/ARCHITECTURE.md`](docs/v2/ARCHITECTURE.md)。数据结构见 [`schemas/`](schemas/)，迁移说明见 [`docs/v2/MIGRATION.md`](docs/v2/MIGRATION.md)，实现与未实现边界见 [`docs/v2/IMPLEMENTATION_STATUS.md`](docs/v2/IMPLEMENTATION_STATUS.md)。
+
+新增可选案件台账工具 `tools/case_manager.py`：创建案件工作区、登记未确认事实、标记事实冲突、记录人工决策、登记案件内证据 SHA-256、生成完整性快照清单。它**不编辑 DOCX、不判断法律/技术实质、不证明来源内容真实，也不是备份或多用户数据库**。写入操作按单用户串行使用。
+
+```bash
+python tools/case_manager.py init ./CASE-001 --case-id CASE-001 --application-type utility_model --technical-domain mechanical
+python tools/case_manager.py validate ./CASE-001
+python tools/case_manager.py fact-add ./CASE-001 --fact-id F-001 --statement "外壳材料为不锈钢" --source-ref "00_input/disclosure.docx#p3"
+python tools/case_manager.py fact-confirm ./CASE-001 --fact-id F-001 --confirmed-by inventor
+python tools/case_manager.py trace-add ./CASE-001 --trace-id T-001 --feature-id FTR-001 --feature-text check-valve --source-ref 00_input/disclosure.docx#p4 --target-ref claims:1 --support-assessment direct
+python tools/case_manager.py trace-review ./CASE-001 --trace-id T-001 --review-status accepted --reviewer patent-auditor
+python tools/case_manager.py evidence-add ./CASE-001 --evidence-id EV-001 --evidence-type source --source-file ./CASE-001/00_input/disclosure.docx --producer user
+python tools/case_manager.py snapshot ./CASE-001
+```
+
+事实默认 `unverified`；存在冲突时不得直接确认。证据哈希只证明字节一致，不证明内容真实。原始资料放入 `00_input/`，不在原件上修改。当前 RC 仍需真实案件端到端、WPS/CAD 真机和备份恢复验收，不代表生产环境已全面验证。
+
+## 工具与回归脚本
 
 路径：`tools/`（随包分发）
 
@@ -40,6 +59,7 @@
 | `spec_render.py` | 调 WPS 导出 PDF 并查乱码方框 | `python spec_render.py <文件.docx> [--keep]` |
 | `spec_formula.py` | 公式标注检查、正文段落 dump、原位重建 WPS 原生 OMML；保留目标段 `pPr` 和其他包部件 | `python spec_formula.py inspect <文件.docx>` / `dump <文件.docx> -o <段落.json>` / `build <源.docx> <标注.json> -o <新.docx> --strict` |
 | `spec_figure_audit.py` | 附图引用链、末节正式图顺序、图名/说明/正文引用、黑白像素与有效分辨率审计；不替代识图 | `python spec_figure_audit.py <文件.docx> [--json] [--quiet]` |
+| `case_manager.py`（V2 可选） | 案件元数据、事实状态、披露追踪、人工决策、证据哈希及快照清单；不编辑原件、不替代实质审查 | `python tools/case_manager.py --help` |
 | `scripts/regression.py` | 随包回归：用标准库验证 R5 十项合规、超十、断号、自引/在后引用及 CLI JSON | `python scripts/regression.py` |
 
 R4 依据 `tools/terms.json`（或 `--terms 文件`、docx 同目录「名词对照表.json」）：`aliases` 里的异称报错误，`canonical_terms` 的短称报待核。新案件把构件对照表放进 docx 同目录即可，不改脚本。
@@ -98,9 +118,7 @@ plugin_manager install_bundle <克隆目录>
 
 ```bash
 node --check index.js
-npm run verify
-python scripts/regression.py
-python -m py_compile tools/spec_formula.py tools/spec_figure_audit.py tools/spec_render.py scripts/regression.py
+npm run verify:all
 ```
 
 ## 许可

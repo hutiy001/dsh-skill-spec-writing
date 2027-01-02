@@ -17,6 +17,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 AUDIT = ROOT / "tools" / "spec_audit.py"
+TASK_ENGINE = ROOT / "tools" / "task_engine.py"
+QUALITY_GATE = ROOT / "tools" / "quality_gate.py"
+CHANGE_IMPACT = ROOT / "tools" / "change_impact.py"
 
 
 def load_audit():
@@ -106,7 +109,39 @@ def main():
         except Exception as exc:
             raise AssertionError(f"CLI JSON 无法解析: {exc}; stderr={proc.stderr}") from exc
         expect("CLI 十项稿干净退出", proc.returncode == 0 and not payload.get("errors"), payload)
+    phase_d_smoke(expect)
     print(f"RESULT: PASS ({checks} 项)")
+    return 0
+
+
+def phase_d_smoke(expect):
+    """Phase D 三工具 CLI 冒烟：任务DAG / 质量闸门 / 语义变更影响。详细用例见 tests/test_phase_d.py。"""
+    import hashlib
+    with tempfile.TemporaryDirectory() as td:
+        case = Path(td) / "case"
+        for d in ("01_inputs", "02_work", "03_evidence", "04_review", "06_history"):
+            (case / d).mkdir(parents=True)
+        (case / "case.json").write_text(json.dumps({"case_id": "C-R-1", "title": "回归", "stage": "E",
+                                                    "version": "1.0.0"}, ensure_ascii=False), encoding="utf-8")
+        art = case / "01_inputs" / "claims.md"
+        art.write_text("权利要求正文", encoding="utf-8")
+        sha = hashlib.sha256(art.read_bytes()).hexdigest()
+
+        def cli(tool, *argv):
+            return subprocess.run([sys.executable, str(tool), *argv],
+                                  capture_output=True, text=True, encoding="utf-8", errors="replace")
+
+        r = cli(TASK_ENGINE, "add", str(case), "--task-id", "T1", "--stage", "E",
+                "--input", f"01_inputs/claims.md={'z' * 64}")
+        r2 = cli(TASK_ENGINE, "start", str(case), "--task-id", "T1")
+        expect("任务引擎拒启过期清单", r.returncode == 0 and r2.returncode == 2 and "BLOCKED" in r2.stderr,
+               (r.stderr, r2.stderr))
+        r = cli(QUALITY_GATE, "run", str(case), "--gate-id", "G-1", "--artifact-ref", "01_inputs/claims.md",
+                "--check-id", "c", "--result", "PASS")
+        expect("闸门无证据不得 PASS", r.returncode == 2, r.stderr)
+        r = cli(CHANGE_IMPACT, "record", str(case), "--change-id", "CH-1", "--change-type", "claim_scope",
+                "--source-version", "1.0.0", "--target-version", "1.1.0", "--changed-ref", "01_inputs/claims.md")
+        expect("claim_scope 缺审批被拒", r.returncode == 2 and "approval" in r.stderr.lower(), r.stderr)
     return 0
 
 

@@ -44,8 +44,11 @@ try {{
 
 def render(src, pdf):
     script = PS.format(src=src.replace('"', '`"'), pdf=pdf.replace('"', '`"'))
+    # 中文 Windows 上 text=True 默认按 GBK 解码 PowerShell 输出，遇 UTF-8 字节会
+    # 在 reader 线程抛 UnicodeDecodeError 崩溃（DEF-007）；显式 utf-8 + replace。
     r = subprocess.run(["powershell", "-NoProfile", "-Command", script],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True,
+                       encoding="utf-8", errors="replace")
     if "RENDER_OK" not in (r.stdout or ""):
         print("WPS 渲染失败：")
         print((r.stdout or "") + (r.stderr or ""))
@@ -59,10 +62,30 @@ def render(src, pdf):
 def check_pdf(pdf, quiet=False):
     """返回报告 dict；无可用解析后端返回 None。不要用成功退出码掩盖未复核。"""
     backend = ""
+    math_glyphs = 0
     try:
         import pymupdf
         with pymupdf.open(pdf) as doc:
             pages = [page.get_text() for page in doc]
+            # DEF-008: 原生 OMML 公式在 WPS 导出的 PDF 中由 CambriaMath 绘制，
+            # pymupdf 文本抽取会把数学符号映射为 U+FFFD，这是已知误报而非真乱码。
+            # 按 span 字体排除数学字体后再判乱码，正文乱码绝不豁免。
+            bad = []
+            for i, page in enumerate(doc):
+                page_bad = False
+                for block in page.get_text("dict").get("blocks", []):
+                    for line in block.get("lines", []):
+                        for span in line.get("spans", []):
+                            text = span.get("text", "")
+                            hits = text.count("\ufffd") + text.count("\u25a1")
+                            if not hits:
+                                continue
+                            if "math" in span.get("font", "").lower():
+                                math_glyphs += hits
+                            else:
+                                page_bad = True
+                if page_bad:
+                    bad.append(i + 1)
         backend = "pymupdf"
     except ImportError:
         try:
@@ -72,18 +95,18 @@ def check_pdf(pdf, quiet=False):
             return None
         pages = [page.extract_text() or "" for page in PdfReader(pdf).pages]
         backend = "pypdf"
+        bad = [i + 1 for i, t in enumerate(pages)
+               if "\ufffd" in t or "\u25a1" in t]
     if not pages:
         raise RuntimeError("PDF 没有可读页面，无法完成内容复核")
-    bad = []
-    for i, t in enumerate(pages):
-        if "\ufffd" in t or "\u25a1" in t:
-            bad.append(i + 1)
     print(f"PDF 文本复核后端：{backend}")
     print(f"页数：{len(pages)}")
+    if math_glyphs:
+        print(f"数学字体 OMML 符号误报已排除：{math_glyphs} 处（须目检公式渲染）")
     if bad:
         print(f"乱码/方框所在页：{bad}")
     else:
-        print("乱码检查：通过（无 U+FFFD / □）")
+        print("乱码检查：通过（正文无 U+FFFD / □）")
     if not quiet:
         for i, text in enumerate(pages):
             head = text.strip().splitlines()
@@ -93,10 +116,14 @@ def check_pdf(pdf, quiet=False):
 
 
 def main(argv):
-    if len(argv) < 2:
+    # DEF-007：--help/无参/非 docx 一律在使用前拒绝，不许启动 WPS COM。
+    if len(argv) < 2 or argv[1] in ("-h", "--help"):
         print(__doc__)
         return 2
     src = os.path.abspath(argv[1])
+    if not src.lower().endswith(".docx") or not os.path.isfile(src):
+        print(f"ERROR: 参数须为存在的 .docx 文件，收到：{argv[1]}")
+        return 2
     out = None
     if "-o" in argv:
         out = os.path.abspath(argv[argv.index("-o") + 1])

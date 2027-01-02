@@ -191,7 +191,7 @@ if (typeof mod.apply !== 'function') {
 
   try {
     const p3 = []
-    mod.apply({ logger: ctx.logger, skills: { registerProvider: (fn) => p3.push(fn) } }, { assetRoot: 'C:/definitely-not-exist-xyz' })
+    mod.apply({ logger: ctx.logger, skills: { registerProvider: (fn) => p3.push(fn) } }, { assetRoot: join(pkgDir, '__definitely-not-exist-xyz__') })
     const r3 = await p3[0](control).list({})
     if (r3.candidates.length === 0) ok('不存在的 assetRoot 返回空候选而非崩溃')
     else bad('不存在的 assetRoot 仍返回了候选', '')

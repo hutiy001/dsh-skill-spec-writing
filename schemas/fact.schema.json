@@ -1,0 +1,14 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://github.com/hutiy001/dsh-skill-spec-writing/schemas/fact.schema.json",
+  "title":"Case Fact","type":"object",
+  "required":["fact_id","statement","status","source_refs","origin_kind"],
+  "properties":{"fact_id":{"type":"string","minLength":1},"statement":{"type":"string","minLength":1},
+    "status":{"enum":["unverified","conflicted","confirmed","superseded"]},
+    "source_refs":{"type":"array","items":{"type":"string"}},
+    "origin_kind":{"enum":["source","human_confirmed","derived","ai_inference"]},
+    "confirmed_by":{"type":["string","null"]},"confirmed_at":{"type":["string","null"],"format":"date-time"},
+    "conflict_refs":{"type":"array","items":{"type":"string"}}},
+  "allOf":[{"if":{"properties":{"status":{"const":"confirmed"}}},
+    "then":{"required":["confirmed_by","source_refs"],"properties":{"source_refs":{"minItems":1},"confirmed_by":{"type":"string","minLength":1}}}}]
+}

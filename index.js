@@ -15,27 +15,38 @@ export const inject = ['skills']
 const SKILL_NAME = 'spec-writing'
 const DEFAULT_ASSET_ROOT = fileURLToPath(new URL('./assets/', import.meta.url))
 
-/** 解析 SKILL.md 的 YAML frontmatter，只取 description（支持单行与块标量）。 */
+/** 解析 SKILL.md 的 YAML frontmatter；支持单行、单/双引号及 > / | 块标量。 */
 function parseFrontmatter(raw, path) {
+  if (raw.charCodeAt(0) === 0xFEFF) raw = raw.slice(1)
   const m = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u.exec(raw)
-  if (m === undefined) throw new Error(`skill-spec-writing: ${path} 缺少 YAML frontmatter`)
-  const lines = m[1].split(/\r?\n/)
-  const start = lines.findIndex((line) => /^description:/.test(line))
+  if (m === null) throw new Error(`skill-spec-writing: ${path} 缺少 YAML frontmatter`)
+  const lines = m[1].split(/\r?\n/u)
+  const nameLine = lines.find((line) => /^name:\s*/u.test(line))
+  const name = nameLine?.replace(/^name:\s*/u, '').trim()
+  if (name !== SKILL_NAME) throw new Error(`skill-spec-writing: ${path} 的 name 必须为 ${SKILL_NAME}`)
+  const start = lines.findIndex((line) => /^description:\s*/u.test(line))
   if (start < 0) throw new Error(`skill-spec-writing: ${path} 缺少 description`)
-  const inline = lines[start].replace(/^description:\s*/, '').trim()
+  const inline = lines[start].replace(/^description:\s*/u, '').trim()
   let description = inline
-  if (inline === '' || inline === '>-' || inline === '>' || inline === '|' || inline === '|-') {
+  if (/^[>|][+-]?$/u.test(inline)) {
     const body = []
     for (const line of lines.slice(start + 1)) {
-      if (!/^\s+\S/.test(line)) break
-      body.push(line.trim())
+      if (line.trim() === '') { body.push(''); continue }
+      if (!/^\s+\S/u.test(line)) break
+      body.push(line.replace(/^\s+/u, ''))
     }
-    description = body.join('')
+    description = inline.startsWith('>')
+      ? body.join(' ').replace(/\s*\n\s*/gu, ' ').trim()
+      : body.join('\n').trim()
+  } else if (inline.startsWith('"')) {
+    try { description = JSON.parse(inline) } catch { throw new Error(`skill-spec-writing: ${path} 的 description 双引号格式无效`) }
+  } else if (inline.startsWith("'")) {
+    if (!inline.endsWith("'") || inline.length < 2) throw new Error(`skill-spec-writing: ${path} 的 description 单引号格式无效`)
+    description = inline.slice(1, -1).replace(/''/gu, "'")
   }
-  if (description.length === 0) throw new Error(`skill-spec-writing: ${path} 的 description 为空`)
-  return { description, content: raw.slice(m[0].length).trim() }
+  if (typeof description !== 'string' || description.trim().length === 0) throw new Error(`skill-spec-writing: ${path} 的 description 为空`)
+  return { description: description.trim(), content: raw.slice(m[0].length).trim() }
 }
-
 function persistentReadFailure(error) {
   const code = error instanceof Error && 'code' in error ? error.code : undefined
   return code === 'ENOENT' || code === 'ENOTDIR'

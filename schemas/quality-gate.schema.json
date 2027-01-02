@@ -1,0 +1,17 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://github.com/hutiy001/dsh-skill-spec-writing/schemas/quality-gate.schema.json",
+  "title":"Quality Gate Result","type":"object",
+  "required":["gate_id","artifact_ref","status","check_id","executed_at","evidence_refs"],
+  "properties":{"gate_id":{"type":"string","minLength":1},"artifact_ref":{"type":"string","minLength":1},
+    "status":{"enum":["PASS","FAIL","BLOCKED","NOT_RUN","WAIVED"]},"check_id":{"type":"string","minLength":1},
+    "executed_at":{"type":["string","null"],"format":"date-time"},"evidence_refs":{"type":"array","items":{"type":"string"}},
+    "findings":{"type":"array","items":{"type":"string"}},
+    "waiver":{"type":["object","null"],"required":["approver","reason","scope","approved_at"],
+      "properties":{"approver":{"type":"string","minLength":1},"reason":{"type":"string","minLength":1},
+        "scope":{"type":"string","minLength":1},"approved_at":{"type":"string","format":"date-time"}}}},
+  "allOf":[
+    {"if":{"properties":{"status":{"const":"PASS"}}},"then":{"properties":{"executed_at":{"type":"string"},"evidence_refs":{"minItems":1}}}},
+    {"if":{"properties":{"status":{"const":"WAIVED"}}},"then":{"required":["waiver"],"properties":{"waiver":{"type":"object"}}}}
+  ]
+}
