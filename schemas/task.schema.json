@@ -2,9 +2,11 @@
   "$schema":"https://json-schema.org/draft/2020-12/schema",
   "$id":"https://github.com/hutiy001/dsh-skill-spec-writing/schemas/task.schema.json",
   "title":"Workflow Task Snapshot","type":"object",
-  "required":["task_id","case_id","stage","status","baseline_version","input_manifest","created_at"],
+  "required":["task_id","case_id","stage","status","depends_on","baseline_version","input_manifest","attempt","created_at"],
   "properties":{"task_id":{"type":"string","minLength":1},"case_id":{"type":"string","minLength":1},
     "stage":{"type":"string","minLength":1},"status":{"enum":["pending","running","blocked","failed","completed","cancelled"]},
+    "depends_on":{"type":"array","items":{"type":"string","minLength":1}},
+    "attempt":{"type":"integer","minimum":1},
     "baseline_version":{"type":"string","minLength":1},"input_manifest":{"type":"object","additionalProperties":{"type":"string","pattern":"^[a-f0-9]{64}$"}},
     "output_refs":{"type":"array","items":{"type":"string"}},"created_at":{"type":"string","format":"date-time"},
     "completed_at":{"type":["string","null"],"format":"date-time"}}

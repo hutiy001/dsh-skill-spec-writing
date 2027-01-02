@@ -67,7 +67,7 @@ def validate(root):
             rid=row.get(id_key)
             if not rid or rid in ids: errors.append(f"{filename}[{i}] {id_key} 缺失或重复")
             ids.add(rid)
-            if allowed is not None and row.get("status", row.get("status")) not in allowed: errors.append(f"{filename}[{i}] 状态无效")
+            if allowed is not None and row.get("status") not in allowed: errors.append(f"{filename}[{i}] 状态无效")
             if "facts" in filename:
                 if row.get("status")=="confirmed" and (not row.get("confirmed_by") or not row.get("source_refs")): errors.append(f"facts[{i}] confirmed 必须有确认人和来源")
             if "evidence" in filename:
@@ -161,9 +161,9 @@ def evidence_add(a):
     root=Path(a.case_dir).resolve(); p=root/"03_evidence/evidence.json"; rows=read_json(p,[])
     if any(x.get("evidence_id")==a.evidence_id for x in rows): print("ERROR: evidence_id 已存在",file=sys.stderr); return 2
     src=Path(a.source_file).expanduser().resolve()
+    if not src.is_file(): print("ERROR: 证据文件不存在",file=sys.stderr); return 2
     try: rel=src.relative_to(root).as_posix()
     except ValueError: print("ERROR: 证据文件必须位于案件目录内",file=sys.stderr); return 2
-    if not src.is_file(): print("ERROR: 证据文件不存在",file=sys.stderr); return 2
     if a.evidence_type=="tool_execution" and not (a.tool_name and a.tool_version): print("ERROR: tool_execution 必须提供工具名和版本",file=sys.stderr); return 2
     digest=hashlib.sha256(src.read_bytes()).hexdigest()
     rows.append({"evidence_id":a.evidence_id,"evidence_type":a.evidence_type,"source_ref":rel,"sha256":digest,"producer":a.producer,

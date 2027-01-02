@@ -41,6 +41,11 @@ class CaseManagerTests(unittest.TestCase):
         self.assertEqual(len(rows[0]["sha256"]),64)
         outside=Path(self.tmp.name)/"outside.txt"; outside.write_text("x",encoding="utf-8")
         self.assertEqual(self.run_cmd(["evidence-add",str(self.root),"--evidence-id","E2","--evidence-type","source","--source-file",str(outside),"--producer","user"]),2)
+    def test_evidence_missing_file_rejected(self):
+        ghost=Path(self.tmp.name)/"ghost.txt"
+        self.assertEqual(self.run_cmd(["evidence-add",str(self.root),"--evidence-id","E3","--evidence-type","source","--source-file",str(ghost),"--producer","user"]),2)
+        inside_ghost=self.root/"00_input"/"ghost.txt"
+        self.assertEqual(self.run_cmd(["evidence-add",str(self.root),"--evidence-id","E4","--evidence-type","source","--source-file",str(inside_ghost),"--producer","user"]),2)
     def test_snapshot_is_manifest_not_backup(self):
         source=self.root/"00_input"/"source.txt"; source.write_text("source",encoding="utf-8")
         self.assertEqual(self.run_cmd(["snapshot",str(self.root)]),0)
