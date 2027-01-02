@@ -59,6 +59,11 @@ class CaseManagerTests(unittest.TestCase):
         self.assertEqual(args.fn(args),0)
         args=cm.parser().parse_args(["trace-review",str(self.root),"--trace-id","T2","--review-status","accepted","--reviewer","reviewer"])
         self.assertEqual(args.fn(args),2)
+    def test_derived_trace_requires_derivation_note_before_acceptance(self):
+        args=cm.parser().parse_args(["trace-add",str(self.root),"--trace-id","T3","--feature-id","FTR3","--feature-text","推导特征","--source-ref","source#p1","--target-ref","claims:1","--support-assessment","derived"])
+        self.assertEqual(args.fn(args),0)
+        args=cm.parser().parse_args(["trace-review",str(self.root),"--trace-id","T3","--review-status","accepted","--reviewer","reviewer"])
+        self.assertEqual(args.fn(args),2)
     def test_invalid_application_type_is_rejected(self):
         data=json.loads((self.root/"case.json").read_text()); data["application_type"]="software_patent"
         cm.write_json(self.root/"case.json",data)
