@@ -59,7 +59,7 @@ python tools/case_manager.py snapshot ./CASE-001
 | `spec_render.py` | 调 WPS 导出 PDF 并查乱码方框 | `python spec_render.py <文件.docx> [--keep]` |
 | `spec_formula.py` | 公式标注检查、正文段落 dump、原位重建 WPS 原生 OMML；保留目标段 `pPr` 和其他包部件 | `python spec_formula.py inspect <文件.docx>` / `dump <文件.docx> -o <段落.json>` / `build <源.docx> <标注.json> -o <新.docx> --strict` |
 | `spec_figure_audit.py` | 附图引用链、末节正式图顺序、图名/说明/正文引用、黑白像素与有效分辨率审计；不替代识图 | `python spec_figure_audit.py <文件.docx> [--json] [--quiet]` |
-| `case_manager.py`（V2 可选） | 案件元数据、事实状态、人工决策、证据哈希及快照清单；不编辑原件、不替代实质审查 | `python tools/case_manager.py --help` |
+| `case_manager.py`（V2 可选） | 案件元数据、事实状态、披露追踪、人工决策、证据哈希及快照清单；不编辑原件、不替代实质审查 | `python tools/case_manager.py --help` |
 | `scripts/regression.py` | 随包回归：用标准库验证 R5 十项合规、超十、断号、自引/在后引用及 CLI JSON | `python scripts/regression.py` |
 
 R4 依据 `tools/terms.json`（或 `--terms 文件`、docx 同目录「名词对照表.json」）：`aliases` 里的异称报错误，`canonical_terms` 的短称报待核。新案件把构件对照表放进 docx 同目录即可，不改脚本。
