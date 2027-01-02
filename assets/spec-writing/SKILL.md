@@ -244,6 +244,8 @@ python tools/case_manager.py init ./CASE-001 --case-id CASE-001 --application-ty
 python tools/case_manager.py validate ./CASE-001
 python tools/case_manager.py fact-add ./CASE-001 --fact-id F-001 --statement "壳体材料为不锈钢" --source-ref "00_input/disclosure.docx#p3"
 python tools/case_manager.py fact-confirm ./CASE-001 --fact-id F-001 --confirmed-by inventor
+python tools/case_manager.py trace-add ./CASE-001 --trace-id T-001 --feature-id FTR-001 --feature-text "止回结构" --source-ref "00_input/disclosure.docx#p4" --target-ref "claims:1" --support-assessment direct
+python tools/case_manager.py trace-review ./CASE-001 --trace-id T-001 --review-status accepted --reviewer patent-auditor
 python tools/case_manager.py fact-conflict ./CASE-001 --fact-id F-001 --conflict-ref F-002
 python tools/case_manager.py evidence-add ./CASE-001 --evidence-id EV-001 --evidence-type source --source-file ./CASE-001/00_input/disclosure.docx --producer user
 python tools/case_manager.py snapshot ./CASE-001
