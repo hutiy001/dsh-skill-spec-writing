@@ -50,7 +50,7 @@ Three mechanisms are distinct:
 - **Task DAG** describes dependencies and permitted parallelism.
 - **Quality gates** decide whether a specific artifact may advance.
 
-Each task pins a baseline version and input manifest (SHA-256). At commit time compare the manifest with current upstream versions. If a dependency changed, mark the output stale and rerun affected tasks. Start with read-only parallel analysis and serialized writes; do not introduce distributed locking until justified.
+Each task should pin a baseline version and input manifest (SHA-256). At commit time, compare the manifest with current upstream versions. If a dependency changed, mark the output stale and rerun affected tasks. Start with read-only parallel analysis and serialized writes; do not introduce distributed locking until justified. **In this RC, DAG scheduling and stale-output propagation are design contracts only; no autonomous DAG scheduler is implemented.**
 
 ## 7. Gate states and authority
 
@@ -61,7 +61,7 @@ Gate states: `PASS`, `FAIL`, `BLOCKED`, `NOT_RUN`, `WAIVED`.
 - NOT_RUN is never PASS.
 - WAIVED requires an authorized approver, reason, scope and timestamp; it remains visibly waived and cannot satisfy a non-waivable hard gate.
 
-Workflow Controller schedules only. Quality Gate Engine evaluates. Approval Controller records authorized human decisions. No role approves its own substantive review. No automated gate authorizes a claim-scope change.
+The intended authority split is: Workflow Controller schedules only; Quality Gate Engine evaluates; Approval Controller records authorized human decisions. No role approves its own substantive review. No automated gate authorizes a claim-scope change. **In this RC, gate states and approval rules are documented contracts, not an executable release-blocking gate engine.**
 
 ## 8. Evidence trust model
 
